@@ -1,22 +1,18 @@
-import { expect, FrameLocator, Locator, Page } from "@playwright/test"
+import { expect, Locator, Page } from "@playwright/test"
 import { BasePage } from "../BasePage"
+import { ContactFormPage, ContactFormData } from "../forms/ContactFormPage";
 
-export type ContactSalesFormData = {
-    firstName: string;
-    lastName: string;
-    email: string;
-    company: string;
-    comments: string;
-};
 
 export class PoweredByPage extends BasePage {
+    private readonly poweredByPageTitle: Locator;
+    private readonly slickSlider: Locator;
+    private readonly slickSliderNextButton: Locator;
+    private readonly slickSliderPrevButton: Locator;
+    private readonly slickSliderDots: Locator;
+    private readonly contactFormPage: ContactFormPage;
+    private readonly contactSalesButton: Locator;
+    private readonly formSection: Locator;
 
-    private readonly poweredByPageTitle: Locator
-    private readonly slickSlider: Locator
-    private readonly slickSliderNextButton: Locator
-    private readonly slickSliderPrevButton: Locator
-    private readonly slickSliderDots: Locator
-    private readonly contactSalesFrame: FrameLocator
 
     constructor(page: Page) {
         super(page);
@@ -28,7 +24,11 @@ export class PoweredByPage extends BasePage {
         this.slickSliderPrevButton = this.slickSlider.locator('.slick-prev');
         this.slickSliderDots = this.slickSlider.locator('.slick-dots li');
 
-        this.contactSalesFrame = page.frameLocator('#get-started iframe');
+        this.contactSalesButton = page.getByRole('button', { name: 'Contact sales' });
+        this.formSection = page.locator('#get-started iframe');
+
+        const frame = page.frameLocator("#get-started iframe");
+        this.contactFormPage = new ContactFormPage(frame);
     }
 
     async goto() {
@@ -39,29 +39,16 @@ export class PoweredByPage extends BasePage {
         await expect(this.poweredByPageTitle).toHaveText('PoweredBy');
     }
 
-    async submitContactSalesFormWithCredentials(data: ContactSalesFormData) {
-        const frame = this.contactSalesFrame;
-        const firstName = frame.getByRole('textbox', { name: 'First Name' });
-        const lastName = frame.getByRole('textbox', { name: 'Last Name' });
-        const email = frame.getByRole('textbox', { name: 'Email' });
-        const company = frame.getByRole('textbox', { name: 'Company' });
-        const comments = frame.getByRole('textbox', { name: 'Comments' });
+    async clickContactSales() {
+        await this.contactSalesButton.click();
+        await expect(this.formSection).toBeInViewport();
+    }
 
-        await firstName.fill(data.firstName);
-        await lastName.fill(data.lastName);
-        await email.fill(data.email);
-        await company.fill(data.company);
-        await comments.fill(data.comments);
-
-        await expect.soft(firstName).toHaveValue(data.firstName);
-        await expect.soft(lastName).toHaveValue(data.lastName);
-        await expect.soft(email).toHaveValue(data.email);
-        await expect.soft(company).toHaveValue(data.company);
-        await expect.soft(comments).toHaveValue(data.comments);
-
-        await frame.getByRole('button').click()
-
-        await expect(frame.getByText('Please correct the errors')).toBeVisible()
+    async fillAndSubmitContactForm(data: ContactFormData) {
+        await this.contactFormPage.fillForm(data);
+        await this.contactFormPage.verifyValues(data);
+        await this.contactFormPage.submit();
+        await this.contactFormPage.expectErrorMessage();
     }
 
     async goToTheNextSlide() {
