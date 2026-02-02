@@ -1,11 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test'
+import { EmployeeData } from '../../../types/person';
 
-export type EmployeeData = {
-    firstName: string;
-    middleName: string;
-    lastName: string;
-    id: string;
-};
 
 export class PIMPage {
     readonly page: Page;
@@ -18,6 +13,7 @@ export class PIMPage {
     private readonly lastNameInput: Locator;
     private readonly idInput: Locator;
     private readonly saveButton: Locator;
+
     private readonly successMessage: Locator;
 
     private readonly employeeFilterContainer: Locator;
@@ -31,6 +27,12 @@ export class PIMPage {
     private readonly lastNameDetailsInput: Locator;
     private readonly idDetailsInput: Locator;
 
+    private readonly employeeNavigation: Locator;
+    private readonly reportToLink: Locator;
+    private readonly profilePictureLink: Locator;
+
+    private readonly employeeEditContainer: Locator;
+
     constructor(page: Page) {
         this.page = page;
 
@@ -43,6 +45,7 @@ export class PIMPage {
         this.lastNameInput = this.addEmployeeContainer.getByRole('textbox', { name: 'Last Name' });
         this.idInput = this.addEmployeeContainer.getByRole('textbox').nth(3);
         this.saveButton = this.addEmployeeContainer.getByRole('button', { name: 'Save' });
+
         this.successMessage = page.locator('.oxd-toast-content--success');
 
         this.employeeFilterContainer = page.locator('.oxd-table-filter');
@@ -56,6 +59,11 @@ export class PIMPage {
         this.lastNameDetailsInput = this.employeePersonalDetailsContainer.getByRole('textbox', { name: 'Last Name' });
         this.idDetailsInput = this.employeePersonalDetailsContainer.getByRole('textbox').nth(3);
 
+        this.employeeNavigation = page.locator('.orangehrm-edit-employee-navigation');
+        this.reportToLink = this.employeeNavigation.getByRole('link', { name: 'Report-to' });
+        this.profilePictureLink = this.employeeNavigation.getByRole('img', { name: 'profile picture' });
+
+        this.employeeEditContainer = page.locator('.orangehrm-edit-employee-content');
     }
 
     async selectAddEmployeeOption() {
@@ -159,5 +167,81 @@ export class PIMPage {
         expect(deleteResponse.ok()).toBeTruthy();
         const deletedEmployee = await this.getEmployeeByEmployeeId(employeeData.id);
         expect(deletedEmployee).toBeFalsy();
+    }
+
+    async findEmployeeById(employeeData: EmployeeData) {
+        await this.page.getByRole('textbox').nth(2).fill(employeeData.id);
+        await this.searchButton.click();
+        await this.page.waitForResponse(response =>
+            response.url().includes('/api/v2/pim/employees') &&
+            response.request().method() === 'GET' &&
+            response.status() === 200
+        );
+        const row = this.page.locator('.oxd-table-row').filter({ hasText: employeeData.id });
+        await expect(row).toBeVisible();
+
+        await row.click();
+        await expect(this.page).toHaveURL(/viewPersonalDetails/);
+    }
+
+    async selectReportTo() {
+        await this.reportToLink.click();
+        await expect(this.page).toHaveURL(/viewReportToDetails/);
+    }
+
+    private async addReportToBySection(sectionText: string, employeeData: EmployeeData) {
+        const container = this.employeeEditContainer.locator('> div').filter({ hasText: sectionText });
+
+        const fullName = `${employeeData.firstName} ${employeeData.middleName} ${employeeData.lastName}`;
+
+        await container.getByRole('button', { name: 'Add' }).click();
+        await container.getByRole('textbox').fill(fullName);
+        await container.getByRole('option', { name: fullName }).click();
+
+        await container.getByText(/Select/).click();
+        await container.getByRole('option', { name: 'Direct', exact: true }).click();
+
+        await container.getByRole('button', { name: 'Save' }).click();
+        const successText = await this.successMessage.textContent()
+        expect(successText).toMatch(/Successfully Saved/);
+    }
+
+    async addSupervisor(employeeData: EmployeeData) {
+        await this.addReportToBySection('Assigned Supervisors', employeeData);
+    }
+
+    async addSubordinate(employeeData: EmployeeData) {
+        await this.addReportToBySection('Assigned Subordinates', employeeData);
+    }
+
+    private async verifyReportToBySection(sectionText: string, employeeData: EmployeeData) {
+        const container = this.employeeEditContainer.locator('> div').filter({ hasText: sectionText });
+        const row = container.locator('.oxd-table-row').filter({ hasText: employeeData.firstName });
+        await expect(row).toBeVisible({ timeout: 15000 });
+    }
+
+    async verifySupervisor(employeeData: EmployeeData) {
+        await this.verifyReportToBySection('Assigned Supervisors', employeeData);
+    }
+
+    async verifySubordinate(employeeData: EmployeeData) {
+        await this.verifyReportToBySection('Assigned Subordinates', employeeData);
+    }
+
+    async selectPictureEdit() {
+        await this.profilePictureLink.click();
+        await expect(this.page).toHaveURL(/viewPhotograph/);
+    }
+
+    async uploadNewProfilePicture() {
+        await this.employeeEditContainer.locator('.oxd-form-row button').click();
+        const imgInput = this.employeeEditContainer.locator('input.oxd-file-input');
+        await imgInput.setInputFiles('assets/test.jpg')
+        await this.employeeEditContainer.getByRole('button', { name: 'Save' }).click();
+        const successText = await this.successMessage.textContent();
+        expect(successText).toMatch(/Successfully Updated/);
+        await expect(this.successMessage).toBeHidden({ timeout: 8000 });
+        await this.page.waitForTimeout(10000);
+        await expect(this.profilePictureLink).toHaveScreenshot();
     }
 }

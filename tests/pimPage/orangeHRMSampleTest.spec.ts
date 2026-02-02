@@ -1,8 +1,9 @@
-import test, { expect } from "@playwright/test";
-import { LoginPage } from "../page-object-model/pages/OrangeHRM/LoginPage";
-import { SidePanelPage } from "../page-object-model/pages/OrangeHRM/SidePanelPage";
-import { EmployeeData, PIMPage } from "../page-object-model/pages/OrangeHRM/PIMPage";
+import { test } from "@playwright/test";
+import { LoginPage } from "../../page-object-model/pages/OrangeHRM/LoginPage";
+import { SidePanelPage } from "../../page-object-model/pages/OrangeHRM/SidePanelPage";
+import { PIMPage } from "../../page-object-model/pages/OrangeHRM/PIMPage";
 import { faker } from "@faker-js/faker";
+import { EmployeeData } from "../../types/person";
 
 let employeeData: EmployeeData;
 
@@ -25,7 +26,7 @@ test.beforeEach(async ({ page }) => {
     await sidePanelPage.assertPIMActive();
 })
 
-test('add new Employee and remove via UI', async ({ page }) => {
+test('Add new Employee and remove via UI', async ({ page }) => {
     const pimPage = new PIMPage(page);
     await pimPage.selectAddEmployeeOption();
     await pimPage.addEmployee(employeeData);
@@ -35,8 +36,19 @@ test('add new Employee and remove via UI', async ({ page }) => {
     await pimPage.deleteEmployeeById(employeeData);
 })
 
-test('add new Employee and remove via API', async ({ page }) => {
+test('Add new Employee and remove via API', async ({ page }) => {
     const pimPage = new PIMPage(page);
     await pimPage.addEmployeeApi(employeeData);
+    await pimPage.deleteEmployeeByIdApi(employeeData);
+})
+
+test('Add profile picture', async ({ page }) => {
+    const pimPage = new PIMPage(page);
+    await pimPage.addEmployeeApi(employeeData);
+
+    await pimPage.findEmployeeById(employeeData);
+    await pimPage.selectPictureEdit();
+    await pimPage.uploadNewProfilePicture();
+
     await pimPage.deleteEmployeeByIdApi(employeeData);
 })
