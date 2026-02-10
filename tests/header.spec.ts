@@ -98,6 +98,46 @@ test.describe('Header navigation links', () => {
         await expect(page, 'Not valid page url').toHaveURL('/industries/financial-products');
     })
 
+   test('Verify Home improvement link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Home improvement');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/local-services');
+    })
+
+    test('Verify Home security link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Home security');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/home-security');
+    })
+
+    test('Verify Insurance link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Insurance');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/insurance');
+    })
+
+    test('Verify Moving services link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Moving services');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/moving-services');
+    })
+
+    test('Verify TV & internet link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('TV & internet');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/tv-internet');
+    })
+
+    test('Verify Utilities link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Utilities');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/utilities');
+    })
+
+    test('Verify Mobile plans link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Mobile plans');
+        await expect(page, 'Not valid page url').toHaveURL('/industries/mobile-plans');
+    })
+
+    test('Verify Multifamily housing link redirects to the page', async ({ page }) => {
+        await headerPage.selectSolutionsItem('Multifamily housing');
+        await expect(page, 'Not valid page url').toHaveURL('/solutions/multifamily');
+    })
+
 
 
     test('Verify Industry insights blog link redirects to the page', async ({ page }) => {
@@ -115,8 +155,15 @@ test.describe('Header navigation links', () => {
         await expect(page, 'Not valid page url').toHaveURL('/blog/where-to-find-updater-in-2026-our-event-lineup-so-far');
     })
 
+    test('Verify Customer help center link redirects to the page', async ({ page }) => {
+        const popupPromise = page.waitForEvent('popup');
+        await headerPage.selectResourcesItem('Customer help center');
+        const helpCenter = await popupPromise;
+        await expect(helpCenter, 'Not valid page url').toHaveURL('https://help.updater.com/hc/en-us');
+    })
 
-    
+
+
     test('Verify Developers link redirects to the page', async ({ page }) => {
         await headerPage.goToDevelopersPage();
         await expect(page, 'Not valid page url').toHaveURL('/developers');
