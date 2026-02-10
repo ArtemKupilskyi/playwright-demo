@@ -1,8 +1,8 @@
 import { Locator, Page } from "@playwright/test";
 
 export class BasePage {
-    readonly page: Page
-    private readonly closeCookiesButton: Locator
+    readonly page: Page;
+    private readonly closeCookiesButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -11,7 +11,7 @@ export class BasePage {
 
     async closeCookies() {
         if (await this.closeCookiesButton.isVisible()) {
-            await this.closeCookiesButton.click()
+            await this.closeCookiesButton.click();
         }
     }
 }

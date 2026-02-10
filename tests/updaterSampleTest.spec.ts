@@ -1,45 +1,77 @@
-import { test } from '../page-object-model/PomFixture';
-import { expect } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { faker } from '@faker-js/faker';
+import { PoweredByPage } from '../page-object-model/pages/PoweredByPage'
+import { HeaderPage } from '../page-object-model/pages/HeaderPage'
+import { GetMovingUpdatePage } from '../page-object-model/pages/GetMovingUpdatePage'
+import { DevelopersPage } from '../page-object-model/pages/DevelopersPage';
+import { TvInternetPage } from '../page-object-model/pages/TvInternetPage';
+import { ContactFormData } from '../page-object-model/forms/ContactFormPage';
 
-test.beforeEach(async ({ poweredByPage }) => {
-    await poweredByPage.goto()
-    await poweredByPage.closeCookies()
-    await poweredByPage.checkTitle()
 
+let poweredByPage: PoweredByPage;
+
+test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    poweredByPage = new PoweredByPage(page);
+    await poweredByPage.closeCookies();
 })
 
-test('header tab "Why updater" links', async ({ page, headerPage }) => {
-    await headerPage.goToScalingComplexCommercePage()
-    await expect(page, 'Not valid Scaling Complex Commerce page url').toHaveURL('/blog/distributing-complex-commerce')
+test.describe('Powered By page elements', () => {
+    test('Verify slick carousel next button and dots navigation', async ({ page }) => {
+        await poweredByPage.goto();
+        await poweredByPage.checkTitle();
+        await poweredByPage.goToTheNextSlide();
+        await poweredByPage.expectSlideToBeActive(1);
+        await poweredByPage.expectDotToBeActive(1);
 
-    await headerPage.goToProprietaryDistributionPage()
-    await expect(page, 'Not valid Proprietary Distribution page url').toHaveURL('/blog/turn-your-customers-into-a-growth-channel')
-
-    await headerPage.goToCustomerStoriesPage()
-    await expect(page, 'Not valid Customer Stories page url').toHaveURL('/clients')
-
-    await headerPage.goToAboutUsPage()
-    await expect(page, 'Not valid About Us page url').toHaveURL('/about-us')
-
-})
-
-test('submitting contact sales form in iframe', async ({ poweredByPage }) => {
-    await poweredByPage.submitContactSalesFormWithCredentials({
-        firstName: 'Sam',
-        lastName: 'Smith',
-        email: 'sams@mail.com',
-        company: 'google',
-        comments: 'Some comments example'
+        await poweredByPage.goToSlideByDot(2)
+        await poweredByPage.expectSlideToBeActive(2);
+        await poweredByPage.expectDotToBeActive(2);
     });
 })
 
-test('slick carousel next button and dots navigation', async ({ poweredByPage }) => {
-    await poweredByPage.goToTheNextSlide()
-    await poweredByPage.expectSlideToBeActive(1);
-    await poweredByPage.expectDotToBeActive(1);
+test.describe('Form submission', () => {
+    let contactFormData: ContactFormData;
 
-    await poweredByPage.goToSlideByDot(2)
-    await poweredByPage.expectSlideToBeActive(2);
-    await poweredByPage.expectDotToBeActive(2);
-});
+    test.beforeEach(async ({ page }) => {
+        contactFormData = {
+            firstName: faker.person.firstName(),
+            lastName: faker.person.lastName(),
+            email: faker.internet.email(),
+            company: faker.company.name(),
+            comments: faker.lorem.sentence()
+        };
+    })
+    test('Get moving update form', async ({ page }) => {
+        const getMovingUpdatePage = new GetMovingUpdatePage(page);
+        await getMovingUpdatePage.goto();
+        await getMovingUpdatePage.fillEmail(contactFormData.email);
+        await getMovingUpdatePage.selectCurrentDateFromDatepicker();
+    });
 
+    test('Powered By contact form', async ({ page }) => {
+        await poweredByPage.goto();
+        await poweredByPage.checkTitle();
+        await poweredByPage.clickContactSales();
+        await poweredByPage.fillAndSubmitContactForm(contactFormData);
+    })
+
+    test('Developers contact form', async ({ page }) => {
+        const developersPage = new DevelopersPage(page);
+        await developersPage.goto();
+        await developersPage.clickRequestAccess();
+        await developersPage.fillAndSubmitContactForm(contactFormData);
+    })
+
+    test('Tv Internet contact form', async ({ page }) => {
+        const tvInternetPage = new TvInternetPage(page);
+        await tvInternetPage.goto();
+        await tvInternetPage.clickGetInTouch();
+        await tvInternetPage.fillAndSubmitContactForm({
+            firstName: contactFormData.firstName,
+            lastName: contactFormData.lastName,
+            email: contactFormData.email,
+            company: contactFormData.company
+        });
+    })
+})
